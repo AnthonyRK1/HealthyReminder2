@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Expediente de {{ paciente.nombre }} {{ paciente.apellido }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Expediente de: {{ paciente.nombre }} {{ paciente.apellido }}</h2>
+    <a href="{{ url_for('edit_expediente', paciente_id=paciente.paciente_id) }}" class="btn btn-warning">Editar Expediente</a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        Historial Médico General
+    </div>
+    <div class="card-body">
+        {% if cuestionario_data %}
+            <p><strong>¿Padece alguna enfermedad crónica como diabetes, hipertensión, asma, epilepsia, enfermedades cardíacas, renales o autoinmunes?</strong> {{ cuestionario_data.enfermedad_cronica if cuestionario_data.enfermedad_cronica else 'No especificado.' }}</p>
+            <p><strong>¿Está actualmente bajo tratamiento médico? ¿Cuál?</strong> {{ cuestionario_data.tratamiento_medico if cuestionario_data.tratamiento_medico else 'No especificado.' }}</p>
+            <p><strong>¿Toma medicamentos de forma regular? ¿Cuáles y en qué dosis?</strong> {{ cuestionario_data.medicamentos_regulares if cuestionario_data.medicamentos_regulares else 'No especificado.' }}</p>
+            <p><strong>¿Es alérgico(a) a algún medicamento, anestésico, alimento o sustancia? ¿Cuál?</strong> {{ cuestionario_data.alergias if cuestionario_data.alergias else 'No especificado.' }}</p>
+            <p><strong>¿Ha recibido transfusiones de sangre? ¿En qué año?</strong> {{ cuestionario_data.transfusiones_sangre if cuestionario_data.transfusiones_sangre else 'No especificado.' }}</p>
+            <p><strong>¿Ha tenido hepatitis, VIH/SIDA, tuberculosis u otra enfermedad infecciosa?</strong> {{ cuestionario_data.enfermedad_infecciosa if cuestionario_data.enfermedad_infecciosa else 'No especificado.' }}</p>
+            <p><strong>¿Padece o ha padecido algún trastorno psicológico o psiquiátrico?</strong> {{ cuestionario_data.trastorno_psicologico if cuestionario_data.trastorno_psicologico else 'No especificado.' }}</p>
+            <p><strong>¿Está en tratamiento psicológico o psiquiátrico actualmente?</strong> {{ cuestionario_data.tratamiento_psicologico if cuestionario_data.tratamiento_psicologico else 'No especificado.' }}</p>
+            <p><strong>¿Ha tenido fiebre reumática?</strong> {{ cuestionario_data.fiebre_reumatica if cuestionario_data.fiebre_reumatica else 'No especificado.' }}</p>
+        {% else %}
+            <p>No hay antecedentes médicos generales registrados.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        Antecedentes Quirúrgicos y Dentales
+    </div>
+    <div class="card-body">
+        {% if cuestionario_data %}
+            <p><strong>¿Ha sido operado(a) anteriormente? ¿Qué procedimiento y en qué fecha?</strong> {{ cuestionario_data.operaciones_previas if cuestionario_data.operaciones_previas else 'No especificado.' }}</p>
+            <p><strong>¿Ha tenido alguna reacción adversa a la anestesia? ¿Cuál?</strong> {{ cuestionario_data.reaccion_anestesia if cuestionario_data.reaccion_anestesia else 'No especificado.' }}</p>
+            <p><strong>¿Sangra con facilidad al cepillarse o al cortarse?</strong> {{ cuestionario_data.sangra_facilidad if cuestionario_data.sangra_facilidad else 'No especificado.' }}</p>
+            <p><strong>¿Ha presentado infecciones dentales frecuentes? ¿Con qué frecuencia?</strong> {{ cuestionario_data.infecciones_dentales_frecuentes if cuestionario_data.infecciones_dentales_frecuentes else 'No especificado.' }}</p>
+            <p><strong>¿Ha recibido tratamientos dentales previos como ortodoncia, endodoncia, implantes, prótesis o cirugías dentales?</strong> {{ cuestionario_data.tratamientos_dentales_previos if cuestionario_data.tratamientos_dentales_previos else 'No especificado.' }}</p>
+            <p><strong>¿Con qué frecuencia acude al dentista?</strong> {{ cuestionario_data.frecuencia_dentista if cuestionario_data.frecuencia_dentista else 'No especificado.' }}</p>
+            <p><strong>¿Tiene miedo o ansiedad al acudir al dentista? ¿En qué nivel (1 a 10)?</strong> {{ cuestionario_data.miedo_ansiedad_dentista if cuestionario_data.miedo_ansiedad_dentista else 'No especificado.' }}</p>
+        {% else %}
+            <p>No hay antecedentes quirúrgicos y dentales registrados.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        Datos Específicos para Mujeres
+    </div>
+    <div class="card-body">
+        {% if cuestionario_data %}
+            <p><strong>¿Está embarazada actualmente? ¿Cuántas semanas tiene?</strong> {{ cuestionario_data.embarazada if cuestionario_data.embarazada else 'No especificado.' }}</p>
+            <p><strong>¿Está en periodo de lactancia?</strong> {{ cuestionario_data.periodo_lactancia if cuestionario_data.periodo_lactancia else 'No especificado.' }}</p>
+            <p><strong>¿Utiliza algún método anticonceptivo hormonal? ¿Cuál?</strong> {{ cuestionario_data.metodo_anticonceptivo if cuestionario_data.metodo_anticonceptivo else 'No especificado.' }}</p>
+        {% else %}
+            <p>No hay datos específicos para mujeres registrados.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        Hábitos y Estilo de Vida
+    </div>
+    <div class="card-body">
+        {% if cuestionario_data %}
+            <p><strong>¿Fuma? ¿Cuántos cigarrillos al día y desde hace cuánto tiempo?</strong> {{ cuestionario_data.fuma if cuestionario_data.fuma else 'No especificado.' }}</p>
+            <p><strong>¿Consume bebidas alcohólicas? ¿Con qué frecuencia?</strong> {{ cuestionario_data.consume_alcohol if cuestionario_data.consume_alcohol else 'No especificado.' }}</p>
+            <p><strong>¿Consume drogas o sustancias ilícitas? ¿Qué tipo y con qué frecuencia?</strong> {{ cuestionario_data.consume_drogas if cuestionario_data.drogas else 'No especificado.' }}</p>
+            <p><strong>¿Con qué frecuencia se cepilla los dientes al día?</strong> {{ cuestionario_data.frecuencia_cepillado if cuestionario_data.frecuencia_cepillado else 'No especificado.' }}</p>
+            <p><strong>¿Utiliza hilo dental?</strong> {{ cuestionario_data.usa_hilo_dental if cuestionario_data.usa_hilo_dental else 'No especificado.' }}</p>
+            <p><strong>¿Utiliza enjuague bucal?</strong> {{ cuestionario_data.usa_enjuague_bucal if cuestionario_data.usa_enjuague_bucal else 'No especificado.' }}</p>
+        {% else %}
+            <p>No hay hábitos y estilo de vida registrados.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        Observaciones Generales
+    </div>
+    <div class="card-body">
+        {% if cuestionario_data %}
+            <p>{{ cuestionario_data.observaciones_generales if cuestionario_data.observaciones_generales else 'No hay observaciones adicionales.' }}</p>
+        {% else %}
+            <p>No hay observaciones generales registradas.</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        Documentos de Consentimiento
+    </div>
+    <div class="card-body">
+        {% if expediente.consentimiento_pdf_url %}
+            <p><a href="{{ url_for('uploaded_file', filename=paciente.paciente_id ~ '/' ~ expediente.consentimiento_pdf_url.split('/')[-1]) }}" target="_blank" class="btn btn-info"><i class="bi bi-file-earmark-pdf"></i> Ver Ficha de Consentimiento</a></p>
+        {% else %}
+            <p>No hay ficha de consentimiento PDF adjunta.</p>
+        {% endif %}
+    </div>
+</div>
+
+<p class="text-muted text-end">Última actualización: {{ expediente.ultima_actualizacion.strftime('%d-%m-%Y %H:%M') if expediente.ultima_actualizacion else 'N/A' }}</p>
+
+<a href="{{ url_for('paciente_detail', paciente_id=paciente.paciente_id) }}" class="btn btn-secondary mt-3">Volver al Detalle del Paciente</a>
+{% endblock %}

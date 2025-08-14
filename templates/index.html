@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Panel de Control</h1>
+
+<div class="row mb-4">
+    <!-- Total de pacientes -->
+    <div class="col-md-3">
+        <div class="card text-white bg-pacientes shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Pacientes Registrados</h5>
+                <p class="card-text fs-4">{{ total_patients }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Citas del día -->
+    <div class="col-md-3">
+        <div class="card text-white bg-citas-hoy shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Citas Hoy</h5>
+                <p class="card-text fs-4">{{ citas_hoy_count }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Citas próximas -->
+    <div class="col-md-3">
+        <div class="card text-white bg-citas-futuras shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Citas Futuras</h5>
+                <p class="card-text fs-4">{{ citas_futuras_count }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ingresos del mes -->
+    <div class="col-md-3">
+        <div class="card text-white bg-ingresos shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Ingresos</h5>
+                <p class="card-text fs-4">${{ ingresos_mes }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Resto igual -->
+<h4 class="mt-5">Próximas Citas</h4>
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Paciente</th>
+                <th>Motivo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if upcoming_appointments %}
+                {% for cita in upcoming_appointments %}
+                <tr>
+                    <td>{{ cita.fecha_hora.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ cita.nombre }} {{ cita.apellido }}</td>
+                    <td>{{ cita.motivo }}</td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr><td colspan="3">No hay próximas citas.</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<h4 class="mt-5">Últimos Pagos</h4>
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Paciente</th>
+                <th>Monto</th>
+                <th>Fecha</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if ultimos_pagos %}
+                {% for pago in ultimos_pagos %}
+                <tr>
+                    <td>{{ pago.paciente_nombre }} {{ pago.paciente_apellido }}</td>
+                    <td>${{ pago.monto }}</td>
+                    <td>{{ pago.fecha_pago.strftime('%Y-%m-%d %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr><td colspan="3">No hay pagos recientes.</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<h4 class="mt-5">Expedientes Recientes</h4>
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Paciente</th>
+                <th>Última Actualización</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if expedientes_recientes %}
+                {% for exp in expedientes_recientes %}
+                <tr>
+                    <td>{{ exp.nombre }} {{ exp.apellido }}</td>
+                    <td>{{ exp.fecha_actualizacion.strftime('%Y-%m-%d %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr><td colspan="2">No hay expedientes recientes.</td></tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

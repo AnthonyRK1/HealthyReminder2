@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Agenda de Citas{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Agenda de Citas</h2>
+    <a href="{{ url_for('add_cita') }}" class="btn btn-primary">Agregar Nueva Cita</a>
+</div>
+
+{% if citas %}
+<div class="table-responsive">
+    <table class="table table-hover table-striped">
+        <thead>
+            <tr>
+                <th>Paciente</th>
+                <th>Fecha y Hora</th>
+                <th>Motivo</th>
+                <th>Precio</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cita in citas %}
+            <tr>
+                <td><a href="{{ url_for('paciente_detail', paciente_id=cita.paciente_id) }}">{{ cita.paciente_nombre }} {{ cita.paciente_apellido }}</a></td>
+                <td>{{ cita.fecha_hora.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ cita.motivo }}</td>
+                <td>${{ "%.2f"|format(cita.precio) if cita.precio is not none else '0.00' }}</td>
+                <td>{{ cita.estado }}</td>
+                <td>
+                    <a href="{{ url_for('edit_cita', cita_id=cita.cita_id) }}" class="btn btn-warning btn-sm me-1">Editar</a>
+                    <form action="{{ url_for('delete_cita', cita_id=cita.cita_id) }}" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('¿Estás seguro de que quieres eliminar esta cita?');">Eliminar</button>
+                    </form>
+                    {% if cita.estado != 'Completada' %}
+                    <a href="{{ url_for('add_pago', cita_id=cita.cita_id) }}" class="btn btn-primary btn-sm ms-1">Registrar Pago</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info" role="alert">
+    No hay citas programadas.
+</div>
+{% endif %}
+{% endblock %}

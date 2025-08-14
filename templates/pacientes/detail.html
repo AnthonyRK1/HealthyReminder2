@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle de Paciente{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Detalle de Paciente: {{ paciente.nombre }} {{ paciente.apellido }}</h2>
+    <div>
+        <a href="{{ url_for('edit_paciente', paciente_id=paciente.paciente_id) }}" class="btn btn-warning me-2">Editar Paciente</a>
+        <a href="{{ url_for('expediente_detail', paciente_id=paciente.paciente_id) }}" class="btn btn-info me-2">Ver Expediente</a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        Información Personal
+    </div>
+    <div class="card-body">
+        <p><strong>Nombre Completo:</strong> {{ paciente.nombre }} {{ paciente.apellido }}</p>
+        <p><strong>Fecha de Nacimiento:</strong> {{ paciente.fecha_nacimiento.strftime('%d-%m-%Y') if paciente.fecha_nacimiento else 'N/A' }}</p>
+        <p><strong>Sexo:</strong> {{ paciente.sexo if paciente.sexo else 'N/A' }}</p>
+        <p><strong>Email:</strong> {{ paciente.email if paciente.email else 'N/A' }}</p>
+        <p><strong>Teléfono:</strong> {{ paciente.telefono if paciente.telefono else 'N/A' }}</p>
+        <p><strong>Notas:</strong> {{ paciente.notas if paciente.notas else 'N/A' }}</p>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        Historial de Citas
+        <a href="{{ url_for('add_cita') }}" class="btn btn-success btn-sm float-end">Nueva Cita</a>
+    </div>
+    <ul class="list-group list-group-flush">
+        {% if appointments %}
+            {% for cita in appointments %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>{{ cita.fecha_hora.strftime('%Y-%m-%d %H:%M') }}</strong> - {{ cita.motivo }} ({{ cita.estado }})
+                    {% if cita.precio %} <span class="badge bg-secondary">${{ "%.2f"|format(cita.precio) }}</span>{% endif %}
+                </div>
+                <div>
+                    <a href="{{ url_for('edit_cita', cita_id=cita.cita_id) }}" class="btn btn-sm btn-warning me-1">Editar Cita</a>
+                    {% if cita.estado != 'Completada' %}
+                    <a href="{{ url_for('add_pago', cita_id=cita.cita_id) }}" class="btn btn-sm btn-primary">Registrar Pago</a>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        {% else %}
+            <li class="list-group-item">No hay citas registradas para este paciente.</li>
+        {% endif %}
+    </ul>
+</div>
+
+{% endblock %}

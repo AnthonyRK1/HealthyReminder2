@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Editar Expediente de {{ paciente.nombre }} {{ paciente.apellido }}{% endblock %}
+
+{% block content %}
+<h2>Editar Expediente de: {{ paciente.nombre }} {{ paciente.apellido }}</h2>
+<form method="POST" enctype="multipart/form-data"> {# IMPORTANTE: Añadir enctype para subida de archivos #}
+    
+    <div class="card mb-3">
+        <div class="card-header bg-primary text-white">
+            Antecedentes Médicos Generales
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="enfermedad_cronica" class="form-label">¿Padece alguna enfermedad crónica como diabetes, hipertensión, asma, epilepsia, enfermedades cardíacas, renales o autoinmunes?</label>
+                <textarea class="form-control" id="enfermedad_cronica" name="enfermedad_cronica" rows="2">{{ cuestionario_data.enfermedad_cronica if cuestionario_data.enfermedad_cronica else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="tratamiento_medico" class="form-label">¿Está actualmente bajo tratamiento médico? ¿Cuál?</label>
+                <textarea class="form-control" id="tratamiento_medico" name="tratamiento_medico" rows="2">{{ cuestionario_data.tratamiento_medico if cuestionario_data.tratamiento_medico else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="medicamentos_regulares" class="form-label">¿Toma medicamentos de forma regular? ¿Cuáles y en qué dosis?</label>
+                <textarea class="form-control" id="medicamentos_regulares" name="medicamentos_regulares" rows="2">{{ cuestionario_data.medicamentos_regulares if cuestionario_data.medicamentos_regulares else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="alergias" class="form-label">¿Es alérgico(a) a algún medicamento, anestésico, alimento o sustancia? ¿Cuál?</label>
+                <textarea class="form-control" id="alergias" name="alergias" rows="2">{{ cuestionario_data.alergias if cuestionario_data.alergias else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="transfusiones_sangre" class="form-label">¿Ha recibido transfusiones de sangre? ¿En qué año?</label>
+                <input type="text" class="form-control" id="transfusiones_sangre" name="transfusiones_sangre" value="{{ cuestionario_data.transfusiones_sangre if cuestionario_data.transfusiones_sangre else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="enfermedad_infecciosa" class="form-label">¿Ha tenido hepatitis, VIH/SIDA, tuberculosis u otra enfermedad infecciosa?</label>
+                <textarea class="form-control" id="enfermedad_infecciosa" name="enfermedad_infecciosa" rows="2">{{ cuestionario_data.enfermedad_infecciosa if cuestionario_data.enfermedad_infecciosa else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="trastorno_psicologico" class="form-label">¿Padece o ha padecido algún trastorno psicológico o psiquiátrico como depresión, ansiedad, esquizofrenia, etc.?</label>
+                <textarea class="form-control" id="trastorno_psicologico" name="trastorno_psicologico" rows="2">{{ cuestionario_data.trastorno_psicologico if cuestionario_data.trastorno_psicologico else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="tratamiento_psicologico" class="form-label">¿Está en tratamiento psicológico o psiquiátrico actualmente?</label>
+                <textarea class="form-control" id="tratamiento_psicologico" name="tratamiento_psicologico" rows="2">{{ cuestionario_data.tratamiento_psicologico if cuestionario_data.tratamiento_psicologico else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="fiebre_reumatica" class="form-label">¿Ha tenido fiebre reumática?</label>
+                <input type="text" class="form-control" id="fiebre_reumatica" name="fiebre_reumatica" value="{{ cuestionario_data.fiebre_reumatica if cuestionario_data.fiebre_reumatica else '' }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header bg-primary text-white">
+            Antecedentes Quirúrgicos y Dentales
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="operaciones_previas" class="form-label">¿Ha sido operado(a) anteriormente? ¿Qué procedimiento y en qué fecha?</label>
+                <textarea class="form-control" id="operaciones_previas" name="operaciones_previas" rows="2">{{ cuestionario_data.operaciones_previas if cuestionario_data.operaciones_previas else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="reaccion_anestesia" class="form-label">¿Ha tenido alguna reacción adversa a la anestesia? ¿Cuál?</label>
+                <textarea class="form-control" id="reaccion_anestesia" name="reaccion_anestesia" rows="2">{{ cuestionario_data.reaccion_anestesia if cuestionario_data.reaccion_anestesia else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="sangra_facilidad" class="form-label">¿Sangra con facilidad al cepillarse o al cortarse?</label>
+                <input type="text" class="form-control" id="sangra_facilidad" name="sangra_facilidad" value="{{ cuestionario_data.sangra_facilidad if cuestionario_data.sangra_facilidad else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="infecciones_dentales_frecuentes" class="form-label">¿Ha presentado infecciones dentales frecuentes? ¿Con qué frecuencia?</label>
+                <input type="text" class="form-control" id="infecciones_dentales_frecuentes" name="infecciones_dentales_frecuentes" value="{{ cuestionario_data.infecciones_dentales_frecuentes if cuestionario_data.infecciones_dentales_frecuentes else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="tratamientos_dentales_previos" class="form-label">¿Ha recibido tratamientos dentales previos como ortodoncia, endodoncia, implantes, prótesis o cirugías dentales?</label>
+                <textarea class="form-control" id="tratamientos_dentales_previos" name="tratamientos_dentales_previos" rows="2">{{ cuestionario_data.tratamientos_dentales_previos if cuestionario_data.tratamientos_dentales_previos else '' }}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="frecuencia_dentista" class="form-label">¿Con qué frecuencia acude al dentista?</label>
+                <input type="text" class="form-control" id="frecuencia_dentista" name="frecuencia_dentista" value="{{ cuestionario_data.frecuencia_dentista if cuestionario_data.frecuencia_dentista else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="miedo_ansiedad_dentista" class="form-label">¿Tiene miedo o ansiedad al acudir al dentista? ¿En qué nivel (1 a 10)?</label>
+                <input type="number" class="form-control" id="miedo_ansiedad_dentista" name="miedo_ansiedad_dentista" min="1" max="10" value="{{ cuestionario_data.miedo_ansiedad_dentista if cuestionario_data.miedo_ansiedad_dentista else '' }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header bg-primary text-white">
+            Para Mujeres
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="embarazada" class="form-label">¿Está embarazada actualmente? ¿Cuántas semanas tiene?</label>
+                <input type="text" class="form-control" id="embarazada" name="embarazada" value="{{ cuestionario_data.embarazada if cuestionario_data.embarazada else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="periodo_lactancia" class="form-label">¿Está en periodo de lactancia?</label>
+                <input type="text" class="form-control" id="periodo_lactancia" name="periodo_lactancia" value="{{ cuestionario_data.periodo_lactancia if cuestionario_data.periodo_lactancia else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="metodo_anticonceptivo" class="form-label">¿Utiliza algún método anticonceptivo hormonal? ¿Cuál?</label>
+                <textarea class="form-control" id="metodo_anticonceptivo" name="metodo_anticonceptivo" rows="2">{{ cuestionario_data.metodo_anticonceptivo if cuestionario_data.metodo_anticonceptivo else '' }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header bg-primary text-white">
+            Hábitos y Estilo de Vida
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="fuma" class="form-label">¿Fuma? ¿Cuántos cigarrillos al día y desde hace cuánto tiempo?</label>
+                <input type="text" class="form-control" id="fuma" name="fuma" value="{{ cuestionario_data.fuma if cuestionario_data.fuma else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="consume_alcohol" class="form-label">¿Consume bebidas alcohólicas? ¿Con qué frecuencia?</label>
+                <input type="text" class="form-control" id="consume_alcohol" name="consume_alcohol" value="{{ cuestionario_data.consume_alcohol if cuestionario_data.consume_alcohol else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="consume_drogas" class="form-label">¿Consume drogas o sustancias ilícitas? ¿Qué tipo y con qué frecuencia?</label>
+                <input type="text" class="form-control" id="consume_drogas" name="consume_drogas" value="{{ cuestionario_data.consume_drogas if cuestionario_data.consume_drogas else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="frecuencia_cepillado" class="form-label">¿Con qué frecuencia se cepilla los dientes al día?</label>
+                <input type="text" class="form-control" id="frecuencia_cepillado" name="frecuencia_cepillado" value="{{ cuestionario_data.frecuencia_cepillado if cuestionario_data.frecuencia_cepillado else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="usa_hilo_dental" class="form-label">¿Utiliza hilo dental?</label>
+                <input type="text" class="form-control" id="usa_hilo_dental" name="usa_hilo_dental" value="{{ cuestionario_data.usa_hilo_dental if cuestionario_data.usa_hilo_dental else '' }}">
+            </div>
+            <div class="mb-3">
+                <label for="usa_enjuague_bucal" class="form-label">¿Utiliza enjuague bucal?</label>
+                <input type="text" class="form-control" id="usa_enjuague_bucal" name="usa_enjuague_bucal" value="{{ cuestionario_data.usa_enjuague_bucal if cuestionario_data.usa_enjuague_bucal else '' }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header bg-primary text-white">
+            Observaciones Generales
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="observaciones_generales" class="form-label">¿Presenta actualmente algún síntoma adicional o desea realizar algún comentario relevante para su atención dental?</label>
+                <textarea class="form-control" id="observaciones_generales" name="observaciones_generales" rows="3">{{ cuestionario_data.observaciones_generales if cuestionario_data.observaciones_generales else '' }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header bg-primary text-white">
+            Documento de Consentimiento
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="consentimiento_pdf" class="form-label">Subir Ficha de Consentimiento (PDF):</label>
+                <input class="form-control" type="file" id="consentimiento_pdf" name="consentimiento_pdf" accept=".pdf">
+                {% if consentimiento_pdf_url %}
+                    <small class="form-text text-muted mt-2">Archivo actual: <a href="{{ consentimiento_pdf_url }}" target="_blank">{{ consentimiento_pdf_url.split('/')[-1] }}</a></small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <button type="submit" class="btn btn-success">Actualizar Expediente</button>
+    <a href="{{ url_for('expediente_detail', paciente_id=paciente.paciente_id) }}" class="btn btn-secondary">Cancelar</a>
+</form>
+{% endblock %}

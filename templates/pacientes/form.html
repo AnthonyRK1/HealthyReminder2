@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'Editar' if paciente else 'Agregar' }} Paciente{% endblock %}
+
+{% block content %}
+<h2>{{ 'Editar' if paciente else 'Agregar' }} Paciente</h2>
+<form method="POST">
+    <div class="mb-3">
+        <label for="nombre" class="form-label">Nombre:</label>
+        <input type="text" class="form-control" id="nombre" name="nombre" value="{{ paciente.nombre if paciente else '' }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="apellido" class="form-label">Apellido:</label>
+        <input type="text" class="form-control" id="apellido" name="apellido" value="{{ paciente.apellido if paciente else '' }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="fecha_nacimiento" class="form-label">Fecha de Nacimiento:</label>
+        <input type="date" class="form-control" id="fecha_nacimiento" name="fecha_nacimiento" value="{{ paciente.fecha_nacimiento.strftime('%Y-%m-%d') if paciente and paciente.fecha_nacimiento else '' }}">
+    </div>
+    <div class="mb-3">
+        <label for="sexo" class="form-label">Sexo:</label>
+        <select class="form-select" id="sexo" name="sexo">
+            <option value="Masculino" {% if paciente and paciente.sexo == 'Masculino' %}selected{% endif %}>Masculino</option>
+            <option value="Femenino" {% if paciente and paciente.sexo == 'Femenino' %}selected{% endif %}>Femenino</option>
+            <option value="Otro" {% if paciente and paciente.sexo == 'Otro' %}selected{% endif %}>Otro</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <label for="email" class="form-label">Email (Opcional):</label>
+        <input type="email" class="form-control" id="email" name="email" value="{{ paciente.email if paciente else '' }}">
+    </div>
+    <div class="mb-3">
+        <label for="telefono" class="form-label">Teléfono (Opcional):</label>
+        <input type="text" class="form-control" id="telefono" name="telefono" value="{{ paciente.telefono if paciente else '' }}">
+    </div>
+
+    <hr>
+    <h4>Información de Dirección</h4>
+    <div class="mb-3">
+        <label for="estado" class="form-label">Estado:</label>
+        <input type="text" class="form-control" id="estado" name="estado" value="{{ paciente.estado if paciente else '' }}">
+    </div>
+    <div class="mb-3">
+        <label for="municipio_alcaldia" class="form-label">Municipio o Alcaldía:</label>
+        <input type="text" class="form-control" id="municipio_alcaldia" name="municipio_alcaldia" value="{{ paciente.municipio_alcaldia if paciente else '' }}">
+    </div>
+    <div class="mb-3">
+        <label for="colonia_localidad" class="form-label">Colonia o Localidad:</label>
+        <input type="text" class="form-control" id="colonia_localidad" name="colonia_localidad" value="{{ paciente.colonia_localidad if paciente else '' }}">
+    </div>
+    <div class="mb-3">
+        <label for="codigo_postal" class="form-label">Código Postal:</label>
+        <input type="text" class="form-control" id="codigo_postal" name="codigo_postal" value="{{ paciente.codigo_postal if paciente else '' }}">
+    </div>
+    <div class="mb-3">
+        <label for="direccion_completa" class="form-label">Dirección completa:</label>
+        <textarea class="form-control" id="direccion_completa" name="direccion_completa" rows="3">{{ paciente.direccion_completa if paciente else '' }}</textarea>
+    </div>
+    <hr>
+
+    <div class="mb-3">
+        <label for="notas" class="form-label">Notas:</label>
+        <textarea class="form-control" id="notas" name="notas" rows="3">{{ paciente.notas if paciente else '' }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-success">{{ 'Actualizar' if paciente else 'Agregar' }} Paciente</button>
+    <a href="{{ url_for('pacientes_list') }}" class="btn btn-secondary">Cancelar</a>
+</form>
+{% endblock %}

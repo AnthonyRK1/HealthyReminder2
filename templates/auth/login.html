@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Iniciar Sesión{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row align-items-start justify-content-between px-5 pt-1">
+
+    <!-- Bloque izquierdo: logo centrado horizontalmente, texto con íconos -->
+    <div class="text-center" style="max-width: 600px;">
+        <img src="{{ url_for('static', filename='img/logoo.png') }}" alt="Logo" style="width: 200px;" class="mx-auto d-block">
+        <h1 class="display-4 fw-bold mt-4">
+            Tu consultorio dental,<br>
+            <span class="text-primary">organizado y eficiente</span><br>
+            en un clic.
+        </h1>
+        <p class="text-muted mt-4 fs-4">
+            Healthy Reminder te ayudará a automatizar todos los aspectos de tu consultorio:
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-4 mt-4 fs-4">
+            <div><i class="bi bi-folder-fill text-warning me-2"></i> Expedientes</div>
+            <div><i class="bi bi-calendar-event-fill text-info me-2"></i> Agendas</div>
+            <div><i class="bi bi-credit-card-fill text-success me-2"></i> Pagos</div>
+            <div><i class="bi bi-gear-fill text-secondary me-2"></i> Catálogo</div>
+        </div>
+    </div>
+
+    <!-- Formulario de login -->
+    <div class="card shadow-lg px-4 py-4 mt-0" style="min-width: 480px; max-width: 560px;">
+        <div class="card-header bg-white border-0 text-center mb-3">
+            <h3 class="fw-bold text-secondary">Iniciar Sesión</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST" class="auth-form">
+                <div class="mb-4">
+                    <label for="email" class="form-label fs-5">Email:</label>
+                    <input type="email" class="form-control form-control-lg" id="email" name="email" required>
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label fs-5">Contraseña:</label>
+                    <input type="password" class="form-control form-control-lg" id="password" name="password" required>
+                </div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg">INICIAR SESIÓN</button>
+                </div>
+            </form>
+            <p class="mt-4 text-center fs-6" style="color: white;">
+                ¿No tienes una cuenta? <a href="{{ url_for('register') }}" style="color: white;">Regístrate aquí</a>
+            </p>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
