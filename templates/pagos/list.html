@@ -25,12 +25,23 @@
             <tr>
                 <td>
                     <a href="{{ url_for('paciente_detail', paciente_id=pago.paciente_id) }}">
-                        {{ pago.paciente_nombre }} {{ pago.paciente_apellido }} ({{ pago.fecha_hora.strftime('%Y-%m-%d %H:%M') }})
+                        {{ pago.paciente_nombre }} {{ pago.paciente_apellido }}
+                        ({{ pago.fecha_hora.strftime('%Y-%m-%d %H:%M') }})  <!-- Formato de fecha corregido -->
                     </a>
                 </td>
+
                 <td>${{ "%.2f"|format(pago.monto) }}</td>
+
                 <td>{{ pago.metodo_pago }}</td>
-                <td>{{ pago.fecha_pago.strftime('%Y-%m-%d %H:%M') }}</td>
+
+                <td>
+                    {% if pago.fecha_pago %}
+                        {{ pago.fecha_pago.strftime('%Y-%m-%d %H:%M') }}  <!-- Formato de fecha corregido -->
+                    {% else %}
+                        ---
+                    {% endif %}
+                </td>
+
                 <td>
                     <span class="badge 
                         {% if pago.estado == 'Completado' %}bg-success
@@ -39,16 +50,21 @@
                         {{ pago.estado }}
                     </span>
                 </td>
+
                 <td>
-                    <form action="{{ url_for('actualizar_estado_pago', pago_id=pago.pago_id) }}" method="POST" class="d-flex align-items-center">
+                    <form action="{{ url_for('actualizar_estado_pago', pago_id=pago.pago_id) }}" 
+                          method="POST" class="d-flex align-items-center">
+                        
                         <select name="estado" class="form-select form-select-sm me-2">
                             <option value="Pendiente" {% if pago.estado == 'Pendiente' %}selected{% endif %}>Pendiente</option>
                             <option value="Completado" {% if pago.estado == 'Completado' %}selected{% endif %}>Completado</option>
                             <option value="Cancelado" {% if pago.estado == 'Cancelado' %}selected{% endif %}>Cancelado</option>
                         </select>
+
                         <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
                     </form>
                 </td>
+
             </tr>
             {% endfor %}
         </tbody>

@@ -1,23 +1,41 @@
+/* ===================================================
+   Cierre de alertas
+=================================================== */
 document.addEventListener('DOMContentLoaded', function() {
-    // Inicializa todos los botones de cierre de alertas de Bootstrap
-    var alertButtons = document.querySelectorAll('.alert .btn-close');
-    alertButtons.forEach(function(button) {
+
+    document.querySelectorAll('.alert .btn-close').forEach(function(button) {
         button.addEventListener('click', function() {
-            var alert = this.closest('.alert');
-            if (alert) {
-                // Añade la clase 'fade' y luego 'hide' (o 'd-none') para ocultarla
-                // Bootstrap 5 maneja esto con data-bs-dismiss="alert" directamente,
-                // pero si necesitas un control manual, así se haría.
-                alert.classList.add('fade');
-                alert.classList.remove('show');
-                // Opcional: remover el elemento del DOM después de la transición
-                setTimeout(function() {
-                    alert.remove();
-                }, 150); // Ajusta el tiempo con la duración de tu transición CSS
-            }
+            let alert = this.closest('.alert');
+            if (!alert) return;
+            alert.classList.add('fade');
+            alert.classList.remove('show');
+            setTimeout(() => alert.remove(), 150);
         });
     });
 
-    // Puedes añadir otras funcionalidades JavaScript aquí según tus necesidades.
-    // Por ejemplo, validaciones de formularios más complejas, efectos visuales, etc.
 });
+
+/* ===================================================
+   CAMBIADOR DE TEMA
+=================================================== */
+
+const themes = ["theme-dark", "theme-light", "theme-premium"];
+let themeIndex = localStorage.getItem("themeIndex") || 0;
+
+document.body.classList.add(themes[themeIndex]);
+
+const btnToggle = document.getElementById("themeToggle");
+
+if (btnToggle) {
+    btnToggle.addEventListener("click", () => {
+
+        document.body.classList.remove(themes[themeIndex]);
+
+        themeIndex = (parseInt(themeIndex) + 1) % themes.length;
+
+        document.body.classList.add(themes[themeIndex]);
+
+        localStorage.setItem("themeIndex", themeIndex);
+    });
+}
+

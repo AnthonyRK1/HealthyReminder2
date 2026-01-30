@@ -1,168 +1,258 @@
-/* Diseño 12: Azul Marino Profundo y Plateado */
+/* ======================================================
+   VARIABLES BASE (VALORES POR DEFECTO)
+====================================================== */
 :root {
-    --navy-blue: #0F1D3F; /* Azul Marino muy oscuro */
-    --dark-navy: #1C2E4A; /* Azul marino más claro para elementos */
-    --silver: #B0C4DE; /* Plateado claro para acentos */
-    --text-white: #F8F8F8; /* Texto blanco puro */
-    --text-grey: #9FB6CD; /* Gris azulado para texto secundario */
-    --white: #FFFFFF;
-    --black: #000000;
+    /* Layout */
+    --bg-color: #0F1D3F;
+    --card-color: #1C2E4A;
+    --text-main: #F8F8F8;
 
-    /* Colores para alertas y estados */
-    --success-color: #5cb85c;
-    --danger-color: #d9534f;
-    --warning-color: #f0ad4e;
-    --info-color: #5bc0de;
+    /* Tables / Borders */
+    --accent-color: #B0C4DE;
+    --border-color: #B0C4DE;
+
+    /* Dashboard Cards (Valores por defecto) */
+    --pacientes-bg: #3B82F6;
+    --citas-hoy-bg: #34A853;
+    --citas-futuras-bg: #00CFE8;
+    --ingresos-bg: #eacf5f;
+    --dash-text: #ffffff;
 }
 
+/* ======================================================
+   ANIMACIÓN SUAVE DE CAMBIO DE TEMA
+====================================================== */
+* {
+    transition: 
+        background-color 0s ease-in-out,
+        color 0s ease-in-out,
+        border-color 0s ease-in-out,
+        box-shadow 0s ease-in-out;
+}
+
+/* ======================================================
+   TEMAS
+====================================================== */
+
+/* -------- Tema oscuro -------- */
+.theme-dark {
+    --bg-color: #0F1D3F;
+    --card-color: #1C2E4A;
+    --text-main: #FFFFFF;
+
+    --accent-color: #B0C4DE;
+    --border-color: #B0C4DE;
+
+    --pacientes-bg: #3B82F6;
+    --citas-hoy-bg: #34A853;
+    --citas-futuras-bg: #00CFE8;
+    --ingresos-bg: #a9a701;
+    --dash-text: #ffffff;
+}
+
+/* -------- Tema claro -------- */
+.theme-light {
+    --bg-color: #A3FADB;
+    --card-color: #FFFFFF;
+    --text-main: #000000;
+
+    --accent-color: #8BB9E3;
+    --border-color: #C2D4E8;
+
+    --pacientes-bg: #73adf9;
+    --citas-hoy-bg: #79ff96;
+    --citas-futuras-bg: #51ebff;
+    --ingresos-bg: #f8de68;
+    --dash-text: #000000;
+}
+
+/* -------- Tema premium -------- */
+.theme-premium {
+    --bg-color: #B2DFFF;
+    --card-color: #FFFFFF;
+    --text-main: #000000;
+
+    --accent-color: #A7C5EB;
+    --border-color: #CDAA7D;
+
+    --pacientes-bg: #5C9EFF;
+    --citas-hoy-bg: #7BD89F;
+    --citas-futuras-bg: #6EE7EB;
+    --ingresos-bg: #F9D86A;
+    --dash-text: #000000;
+}
+
+/* ======================================================
+   ESTILOS GENERALES
+====================================================== */
 body {
-    font-family: 'Source Sans Pro', sans-serif;
-    background-color: var(--navy-blue);
-    color: var(--text-white);
-    line-height: 1.7;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    background-color: var(--bg-color);
+    color: var(--text-main);
 }
 
+/* ======================================================
+   NAVBAR
+====================================================== */
 .navbar {
-    background-color: var(--dark-navy) !important;
-    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.15);
-    padding: 0.2rem 2rem 0.2rem 2rem;
-    border-bottom: 4px solid var(--silver);
-}
-
-.navbar-brand {
-    color: var(--silver) !important;
+    background-color: var(--card-color);
+    border-bottom: 4px solid var(--border-color);
+    padding: 0.7rem 1.4rem;
 }
 
 .navbar-nav .nav-link {
-    color: var(--text-white) !important;
+    color: var(--text-main);
     font-weight: 700;
-    margin-right: 50px;
-    transition: color 0.3s ease;
 }
 
-.navbar-nav .nav-link:hover {
-    color: var(--silver) !important;
+/* Botón cerrar sesión */
+.navbar-nav .btn-danger {
+    background-color: #D9534F;
+    border-color: #D9534F;
+    color: white;
 }
 
-.navbar-nav .nav-link.btn-danger {
-    background-color: var(--danger-color) !important;
-    border-color: var(--danger-color) !important;
-    color: var(--white) !important;
-}
-
-.navbar-nav .nav-link.btn-danger:hover {
-    background-color: #c9302c !important;
-    border-color: #c9302c !important;
-}
-
-.jumbotron {
-    background-color: var(--dark-navy);
-    border-radius: 0.8rem;
-    padding: 4rem;
-    margin-bottom: 3.2rem;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-    text-align: left;
-    border: 1px solid var(--silver);
-}
-
-.jumbotron .display-4 {
-    color: var(--text-white);
-}
-
-.jumbotron .lead {
-    color: var(--text-grey);
-}
-
-.card {
-    border: none;
-    border-radius: 0.7rem;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
-    background-color: var(--dark-navy);
-    border-left: 5px solid var(--silver);
-}
-
+/* ======================================================
+   CARDS GENERALES
+====================================================== */
+.card,
+.card-body,
 .card-header {
-    background-color: var(--navy-blue);
-    color: var(--text-white);
-    border-bottom: 1px solid var(--silver);
+    background-color: var(--card-color);
+    border-color: var(--border-color);
+    color: var(--text-main);
+    border-radius: 15px; /* mejora premium */
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); /* mejora premium */
 }
 
-.btn-primary,
-.btn-accent {
-    background-color: var(--silver);
-    border-color: var(--silver);
-    color: var(--navy-blue); /* Texto oscuro en botón plateado */
+/* ======================================================
+   DASHBOARD CARDS
+====================================================== */
+.card.bg-pacientes,
+.card.bg-pacientes .card-body {
+    background-color: var(--pacientes-bg) !important;
+    color: var(--dash-text);
 }
 
-.btn-primary:hover,
-.btn-accent:hover {
-    background-color: #9AAEC7;
-    border-color: #9AAEC7;
+.card.bg-citas-hoy,
+.card.bg-citas-hoy .card-body {
+    background-color: var(--citas-hoy-bg) !important;
+    color: var(--dash-text);
 }
 
-.form-label {
-    color: var(--text-white);
+.card.bg-citas-futuras,
+.card.bg-citas-futuras .card-body {
+    background-color: var(--citas-futuras-bg) !important;
+    color: var(--dash-text);
 }
 
-.form-control,
-.form-select {
-    border: 1px solid var(--text-grey);
-    background-color: var(--navy-blue);
-    color: var(--text-white);
+.card.bg-ingresos,
+.card.bg-ingresos .card-body {
+    background-color: var(--ingresos-bg) !important;
+    color: var(--dash-text);
 }
 
-.form-control:focus,
-.form-select:focus {
-    border-color: var(--silver);
-    box-shadow: 0 0 0 0.25rem rgba(176, 196, 222, 0.25);
-}
-
+/* ======================================================
+   TABLAS
+====================================================== */
 .table {
-    color: var(--text-white);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
-    background-color: var(--dark-navy);
+    background-color: var(--card-color);
+    color: var(--text-main);
 }
 
 .table thead th {
-    background-color: var(--silver);
-    color: var(--navy-blue);
-    border-bottom: 2px solid #9AAEC7;
+    background-color: var(--accent-color);
+    color: #000;
 }
 
-/* ==== Colores personalizados para tarjetas del dashboard ==== */
+.table tbody td {
+    background-color: transparent;
+    color: var(--text-main);
+}
 
-.bg-pacientes {
-    background-color: #3B82F6 !important; /* Azul claro */
+/* ======================================================
+   FORMULARIOS / LOGIN
+====================================================== */
+
+/* inputs más premium */
+.form-control {
+    border-radius: 10px;
+    padding: 0.65rem;
+    border: 1.6px solid var(--border-color);
+    transition: all 0.3s ease-in-out !important;
+}
+
+.form-control:focus {
+    border-color: #1A73E8 !important;
+    box-shadow: 0 0 6px rgba(26, 115, 232, 0.35) !important;
+}
+
+/* login card mejorado */
+.login-card {
+    border-radius: 18px;
+    padding: 2rem;
+    background-color: var(--card-color);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+/* título */
+.login-card h2 {
+    font-size: 1.9rem;
+    font-weight: 800;
+    margin-bottom: 1.4rem;
+    text-align: center;
+}
+
+/* botón iniciar sesión */
+.btn-login {
+    background-color: #1A73E8;
     color: white;
+    font-weight: 700;
+    border-radius: 10px;
+    padding: 0.7rem;
+    transition: transform 0.2s ease, box-shadow 0.25s ease;
 }
 
-.bg-citas-hoy {
-    background-color: #34A853 !important; /* Verde vivo */
-    color: white;
+.btn-login:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(26, 115, 232, 0.25);
 }
 
-.bg-citas-futuras {
-    background-color: #00CFE8 !important; /* Turquesa */
-    color: white;
+/* ======================================================
+   FIX TEMA OSCURO - INPUTS
+====================================================== */
+.theme-dark .form-control,
+.theme-dark input,
+.theme-dark textarea,
+.theme-dark select {
+    background-color: #ffffff !important;
+    color: #000000 !important;
 }
 
-/* ================================================
-   Mostrar texto en negro solo en login y registro
-================================================== */
-
-.auth-form input.form-control,
-.auth-form select.form-select,
-.auth-form textarea.form-control {
-    color: black !important;
-    caret-color: black !important;
-    background-color: white !important;
-}
-
-/* También cambiar el color del placeholder */
-.auth-form input.form-control::placeholder,
-.auth-form textarea.form-control::placeholder {
+/* Cursor, placeholder */
+.theme-dark .form-control::placeholder {
     color: #444 !important;
-    opacity: 1 !important;
+}
+
+.theme-dark input:-webkit-autofill {
+    -webkit-text-fill-color: #000 !important;
+}
+
+/* ======================================================
+   FIX GLOBAL DE TEXTO
+====================================================== */
+body, 
+p, span, label, a, li,
+h1, h2, h3, h4, h5, h6,
+.nav-link,
+.card, .card-body, .card-header,
+.table, .table td, .table th,
+.form-label, .form-control,
+.auth-form, .auth-form *,
+button, input, select, textarea {
+    color: var(--text-main) !important;
+}
+
+.text-muted {
+    color: var(--text-main) !important;
+    opacity: 0.8 !important;
 }

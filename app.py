@@ -6,19 +6,33 @@ import bcrypt
 import os
 import json
 from werkzeug.utils import secure_filename
+import re  # <-- agregado para validaciones de texto/email
+
 
 
 DATABASE_CONFIG = {
     'driver': '{ODBC Driver 17 for SQL Server}',
-    'server': 'ANTHONY-RAMOS\\SQLEXPRESS',
-    'database': 'HealthyRemind',
-    'trusted_connection': 'yes'
-}   
+    'server': 'HUAWEI-D15\\SQLEXPRESS',
+    'database': 'HealthyReminder',
+    'trusted_connection': 'yes',
+    'encrypt': 'no',
+    'TrustServerCertificate': 'yes'
+}
 
 SECRET_KEY = 'clave_secreta_super_segura'
 
 UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'pdf'}
+
+# Límites generales
+MAX_NAME_LENGTH = 50
+MAX_EMAIL_LENGTH = 30
+MAX_PHONE_LENGTH = 15
+MAX_NOTAS_LENGTH = 1000
+MAX_DIRECCION_LENGTH = 255
+MAX_DESCRIPCION_LENGTH = 500
+MAX_SERVICIO_NAME_LENGTH = 150
+MAX_SEARCH_LENGTH = 100
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
@@ -26,6 +40,126 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
+
+
+# FUNCIONES DE VALIDACIÓN
+
+def validate_text(value, field_label, required=True, max_length=255, pattern=None):
+    """
+    Valida un campo de texto generico:
+    - requerido u opcional
+    - longitud máxima
+    - patrón opcional (regex) para caracteres válidos
+    """
+    if value is None:
+        value = ''
+    value = value.strip()
+
+    if required and not value:
+        raise ValueError(f"El campo {field_label} es obligatorio.")
+
+    if value and len(value) > max_length:
+        raise ValueError(f"El campo {field_label} no puede superar {max_length} caracteres.")
+
+    if pattern and value and not re.match(pattern, value):
+        raise ValueError(f"El campo {field_label} contiene caracteres inválidos.")
+
+    return value
+
+
+def validate_email(value, field_label="Email", required=True):
+    value = validate_text(value, field_label, required=required, max_length=MAX_EMAIL_LENGTH)
+    if value:
+        # Regex simple para email
+        pattern = r'^[^@\s]+@[^@\s]+\.[^@\s]+$'
+        if not re.match(pattern, value):
+            raise ValueError("Formato de email inválido.")
+    return value
+
+
+def validate_phone(value, field_label="Teléfono", required=False):
+    value = validate_text(value, field_label, required=required, max_length=MAX_PHONE_LENGTH)
+    if value:
+        # Acepta números, espacios, +, -, paréntesis
+        pattern = r'^[0-9+\-\s()]+$'
+        if not re.match(pattern, value):
+            raise ValueError("El teléfono contiene caracteres inválidos.")
+    return value
+
+
+def validate_numeric(value, field_label="Valor", required=True, min_value=None, max_value=None):
+    """
+    Valida que un campo sea numérico (float) y opcionalmente dentro de un rango.
+    """
+    if value is None:
+        value = ''
+    value = value.strip()
+
+    if required and not value:
+        raise ValueError(f"El campo {field_label} es obligatorio.")
+
+    if not value:
+        return 0.0
+
+    try:
+        number = float(value)
+    except ValueError:
+        raise ValueError(f"El campo {field_label} debe ser numérico.")
+
+    if min_value is not None and number < min_value:
+        raise ValueError(f"El campo {field_label} debe ser mayor o igual a {min_value}.")
+
+    if max_value is not None and number > max_value:
+        raise ValueError(f"El campo {field_label} debe ser menor o igual a {max_value}.")
+
+    return number
+
+
+def validate_date_string(value, field_label="Fecha", fmt="%Y-%m-%d", allow_future=True):
+    """
+    Valida una fecha en formato string. Devuelve datetime.date si es válida.
+    """
+    if not value:
+        return None
+    try:
+        dt = datetime.strptime(value, fmt).date()
+    except ValueError:
+        raise ValueError(f"Formato de {field_label} inválido. Usa el formato {fmt}.")
+    today = datetime.now().date()
+    # Ejemplo: fecha de nacimiento no puede ser futura
+    if not allow_future and dt > today:
+        raise ValueError(f"La {field_label} no puede ser una fecha futura.")
+    # Límite de años para evitar errores (ejemplo: más de 120 años atrás)
+    if (today.year - dt.year) > 120:
+        raise ValueError(f"La {field_label} es demasiado antigua.")
+    return dt
+
+
+def validate_datetime_string(value, field_label="Fecha y hora", fmt="%Y-%m-%dT%H:%M"):
+    """
+    Valida un datetime-local (por ejemplo, input type datetime-local).
+    """
+    if not value:
+        raise ValueError(f"El campo {field_label} es obligatorio.")
+    try:
+        dt = datetime.strptime(value, fmt)
+    except ValueError:
+        raise ValueError(f"Formato de {field_label} inválido. Usa YYYY-MM-DDTHH:MM.")
+    return dt
+
+
+def validate_choice(value, choices, field_label="Valor"):
+    """
+    Valida que un valor esté dentro de una lista de opciones permitidas.
+    """
+    if value not in choices:
+        raise ValueError(f"{field_label} inválido.")
+    return value
+
+
+# ==========================
+# FUNCIONES DE DB
+# ==========================
 
 def get_db_connection():
     conn_str = (
@@ -37,6 +171,8 @@ def get_db_connection():
     try:
         conn = pyodbc.connect(conn_str)
         conn.autocommit = True
+        print(">> CONECTANDO A:", conn_str)
+
         return conn
     except pyodbc.Error as ex:
         print(f"Error de conexión: {ex}")
@@ -47,7 +183,7 @@ def fetch_all(query, params=None):
     if not conn:
         return []
     cursor = conn.cursor()
-    try: 
+    try:
         cursor.execute(query, params or [])
         columns = [col[0] for col in cursor.description]
         return [dict(zip(columns, row)) for row in cursor.fetchall()]
@@ -104,6 +240,10 @@ def login_required(f):
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+# ==========================
+# RUTAS
+# ==========================
 
 @app.route('/')
 @login_required
@@ -176,12 +316,18 @@ def index():
     )
 
 
-
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        email = request.form['email']
-        password = request.form['password']
+        email = request.form.get('email', '')
+        password = request.form.get('password', '')
+
+        try:
+            email = validate_email(email, "Email", required=True)
+            password = validate_text(password, "Contraseña", required=True, max_length=128)
+        except ValueError as e:
+            flash(str(e), 'danger')
+            return render_template('auth/login.html')
 
         dentist = fetch_one("SELECT * FROM Dentistas WHERE email = ?", (email,))
 
@@ -197,11 +343,36 @@ def login():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        nombre = request.form['nombre']
-        apellido = request.form['apellido']
-        email = request.form['email']
-        telefono = request.form['telefono']
-        password = request.form['password']
+        nombre = request.form.get('nombre', '')
+        apellido = request.form.get('apellido', '')
+        email = request.form.get('email', '')
+        telefono = request.form.get('telefono', '')
+        password = request.form.get('password', '')
+
+        try:
+            nombre = validate_text(
+                nombre, "Nombre", required=True,
+                max_length=MAX_NAME_LENGTH,
+                pattern=r'^[A-Za-zÁÉÍÓÚáéíóúñÑ\s]+$'
+            )
+            apellido = validate_text(
+                apellido, "Apellido", required=True,
+                max_length=MAX_NAME_LENGTH,
+                pattern=r'^[A-Za-zÁÉÍÓÚáéíóúñÑ\s]+$'
+            )
+            email = validate_email(email, "Email", required=True)
+            telefono = validate_phone(telefono, "Teléfono", required=False)
+            password = validate_text(password, "Contraseña", required=True, max_length=128)
+            if len(password) < 6:
+                raise ValueError("La contraseña debe tener al menos 6 caracteres.")
+        except ValueError as e:
+            flash(str(e), 'danger')
+            return render_template('auth/register.html',
+                                   nombre=nombre,
+                                   apellido=apellido,
+                                   email=email,
+                                   telefono=telefono)
+
         hashed_password = hash_password(password)
 
         if execute_query(
@@ -225,102 +396,168 @@ def logout():
 @app.route('/pacientes')
 @login_required
 def pacientes_list():
-    dentista_id = session.get('dentista_id')
-    pacientes = fetch_all("SELECT * FROM Pacientes WHERE dentista_id = ?", (dentista_id,))
-    return render_template('pacientes/list.html', pacientes=pacientes)
+        dentista_id = session.get('dentista_id')
+        pacientes = fetch_all("SELECT * FROM Pacientes WHERE dentista_id = ?", (dentista_id,))
+        return render_template('pacientes/list.html', pacientes=pacientes)
 
 @app.route('/pacientes/add', methods=['GET', 'POST'])
 @login_required
 def add_paciente():
-    if request.method == 'POST':
-        dentista_id = session.get('dentista_id')
-        nombre = request.form['nombre']
-        apellido = request.form['apellido']
-        fecha_nacimiento = request.form['fecha_nacimiento'] if request.form['fecha_nacimiento'] else None
-        sexo = request.form['sexo']
-        email = request.form['email']
-        telefono = request.form['telefono']
-        notas = request.form['notas']
-        # Nuevos campos de dirección
-        estado = request.form['estado']
-        municipio_alcaldia = request.form['municipio_alcaldia']
-        colonia_localidad = request.form['colonia_localidad']
-        codigo_postal = request.form['codigo_postal']
-        direccion_completa = request.form['direccion_completa']
+        if request.method == 'POST':
+            dentista_id = session.get('dentista_id')
+            nombre = request.form.get('nombre', '')
+            apellido = request.form.get('apellido', '')
+            fecha_nacimiento_str = request.form.get('fecha_nacimiento', '')
+            sexo = request.form.get('sexo', '')
+            email = request.form.get('email', '')
+            telefono = request.form.get('telefono', '')
+            notas = request.form.get('notas', '')
+            # Nuevos campos de dirección
+            estado = request.form.get('estado', '')
+            municipio_alcaldia = request.form.get('municipio_alcaldia', '')
+            colonia_localidad = request.form.get('colonia_localidad', '')
+            codigo_postal = request.form.get('codigo_postal', '')
+            direccion_completa = request.form.get('direccion_completa', '')
 
-        if execute_query(
-            "INSERT INTO Pacientes (dentista_id, nombre, apellido, fecha_nacimiento, sexo, email, telefono, notas, estado, municipio_alcaldia, colonia_localidad, codigo_postal, direccion_completa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (dentista_id, nombre, apellido, fecha_nacimiento, sexo, email, telefono, notas, estado, municipio_alcaldia, colonia_localidad, codigo_postal, direccion_completa)
-        ):
-            new_paciente_id_result = fetch_one("SELECT MAX(paciente_id) as new_id FROM Pacientes WHERE dentista_id = ?", (dentista_id,))
-            new_paciente_id = new_paciente_id_result['new_id'] if new_paciente_id_result else None
+            try:
+                nombre = validate_text(
+                    nombre, "Nombre", required=True,
+                    max_length=MAX_NAME_LENGTH,
+                    pattern=r'^[A-Za-zÁÉÍÓÚáéíóúñÑ\s]+$'
+                )
+                apellido = validate_text(
+                    apellido, "Apellido", required=True,
+                    max_length=MAX_NAME_LENGTH,
+                    pattern=r'^[A-Za-zÁÉÍÓÚáéíóúñÑ\s]+$'
+                )
+                # Sexo: Validamos opciones completas
+                if sexo:
+                    sexo = validate_choice(sexo, ['Masculino', 'Femenino', 'Otro'], "Sexo")
+                email = validate_email(email, "Email", required=False)
+                telefono = validate_phone(telefono, "Teléfono", required=False)
+                notas = validate_text(notas, "Notas", required=False, max_length=MAX_NOTAS_LENGTH)
+                estado = validate_text(estado, "Estado", required=False, max_length=MAX_DIRECCION_LENGTH)
+                municipio_alcaldia = validate_text(municipio_alcaldia, "Municipio/Alcaldía", required=False, max_length=MAX_DIRECCION_LENGTH)
+                colonia_localidad = validate_text(colonia_localidad, "Colonia/Localidad", required=False, max_length=MAX_DIRECCION_LENGTH)
+                codigo_postal = validate_text(codigo_postal, "Código Postal", required=False, max_length=10,
+                                              pattern=r'^[0-9]{4,10}$')
+                direccion_completa = validate_text(direccion_completa, "Dirección completa", required=False,
+                                                   max_length=MAX_DIRECCION_LENGTH)
 
-            if new_paciente_id:
-                execute_query("INSERT INTO Expedientes (paciente_id, historial_medico, ultima_actualizacion) VALUES (?, ?, GETDATE())", (new_paciente_id, ''))
+                fecha_nacimiento = None
+                if fecha_nacimiento_str:
+                    fecha_nacimiento = validate_date_string(fecha_nacimiento_str, "Fecha de nacimiento",
+                                                            fmt="%Y-%m-%d", allow_future=False)
+            except ValueError as e:
+                flash(str(e), 'danger')
+                return render_template('pacientes/form.html')
 
-            flash('Paciente agregado exitosamente.', 'success')
-            return redirect(url_for('pacientes_list'))
-        else:
-            flash('Error al agregar paciente. Asegúrate de que los campos sean válidos.', 'danger')
-    return render_template('pacientes/form.html')
+            if execute_query(
+                "INSERT INTO Pacientes (dentista_id, nombre, apellido, fecha_nacimiento, sexo, email, telefono, notas, estado, municipio_alcaldia, colonia_localidad, codigo_postal, direccion_completa) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (dentista_id, nombre, apellido, fecha_nacimiento, sexo, email, telefono, notas, estado, municipio_alcaldia, colonia_localidad, codigo_postal, direccion_completa)
+            ):
+                new_paciente_id_result = fetch_one("SELECT MAX(paciente_id) as new_id FROM Pacientes WHERE dentista_id = ?", (dentista_id,))
+                new_paciente_id = new_paciente_id_result['new_id'] if new_paciente_id_result else None
+
+                if new_paciente_id:
+                    execute_query("INSERT INTO Expedientes (paciente_id, historial_medico, ultima_actualizacion) VALUES (?, ?, GETDATE())", (new_paciente_id, ''))
+
+                flash('Paciente agregado exitosamente.', 'success')
+                return redirect(url_for('pacientes_list'))
+            else:
+                flash('Error al agregar paciente. Asegúrate de que los campos sean válidos.', 'danger')
+        return render_template('pacientes/form.html')
 
 @app.route('/pacientes/<int:paciente_id>/edit', methods=['GET', 'POST'])
 @login_required
 def edit_paciente(paciente_id):
-    dentista_id = session.get('dentista_id')
-    paciente = fetch_one("SELECT * FROM Pacientes WHERE paciente_id = ? AND dentista_id = ?", (paciente_id, dentista_id))
-    if not paciente:
-        flash('Paciente no encontrado o no tienes permiso para editarlo.', 'danger')
-        return redirect(url_for('pacientes_list'))
-
-    if request.method == 'POST':
-        nombre = request.form['nombre']
-        apellido = request.form['apellido']
-        fecha_nacimiento = request.form['fecha_nacimiento'] if request.form['fecha_nacimiento'] else None
-        sexo = request.form['sexo']
-        email = request.form['email']
-        telefono = request.form['telefono']
-        notas = request.form['notas']
-        # Nuevos campos de dirección
-        estado = request.form['estado']
-        municipio_alcaldia = request.form['municipio_alcaldia']
-        colonia_localidad = request.form['colonia_localidad']
-        codigo_postal = request.form['codigo_postal']
-        direccion_completa = request.form['direccion_completa']
-
-        if execute_query(
-            "UPDATE Pacientes SET nombre = ?, apellido = ?, fecha_nacimiento = ?, sexo = ?, email = ?, telefono = ?, notas = ?, estado = ?, municipio_alcaldia = ?, colonia_localidad = ?, codigo_postal = ?, direccion_completa = ? WHERE paciente_id = ? AND dentista_id = ?",
-            (nombre, apellido, fecha_nacimiento, sexo, email, telefono, notas, estado, municipio_alcaldia, colonia_localidad, codigo_postal, direccion_completa, paciente_id, dentista_id)
-        ):
-            flash('Paciente actualizado exitosamente.', 'success')
+        dentista_id = session.get('dentista_id')
+        paciente = fetch_one("SELECT * FROM Pacientes WHERE paciente_id = ? AND dentista_id = ?", (paciente_id, dentista_id))
+        if not paciente:
+            flash('Paciente no encontrado o no tienes permiso para editarlo.', 'danger')
             return redirect(url_for('pacientes_list'))
-        else:
-            flash('Error al actualizar paciente. Asegúrate de que los campos sean válidos.', 'danger')
-    return render_template('pacientes/form.html', paciente=paciente)
+
+        if request.method == 'POST':
+            nombre = request.form.get('nombre', '')
+            apellido = request.form.get('apellido', '')
+            fecha_nacimiento_str = request.form.get('fecha_nacimiento', '')
+            sexo = request.form.get('sexo', '')
+            email = request.form.get('email', '')
+            telefono = request.form.get('telefono', '')
+            notas = request.form.get('notas', '')
+            # Nuevos campos de dirección
+            estado = request.form.get('estado', '')
+            municipio_alcaldia = request.form.get('municipio_alcaldia', '')
+            colonia_localidad = request.form.get('colonia_localidad', '')
+            codigo_postal = request.form.get('codigo_postal', '')
+            direccion_completa = request.form.get('direccion_completa', '')
+
+            try:
+                nombre = validate_text(
+                    nombre, "Nombre", required=True,
+                    max_length=MAX_NAME_LENGTH,
+                    pattern=r'^[A-Za-zÁÉÍÓÚáéíóúñÑ\s]+$'
+                )
+                apellido = validate_text(
+                    apellido, "Apellido", required=True,
+                    max_length=MAX_NAME_LENGTH,
+                    pattern=r'^[A-Za-zÁÉÍÓÚáéíóúñÑ\s]+$'
+                )
+                # Validación de sexo con los valores completos
+                if sexo:
+                    sexo = validate_choice(sexo, ['Masculino', 'Femenino', 'Otro'], "Sexo")
+                email = validate_email(email, "Email", required=False)
+                telefono = validate_phone(telefono, "Teléfono", required=False)
+                notas = validate_text(notas, "Notas", required=False, max_length=MAX_NOTAS_LENGTH)
+                estado = validate_text(estado, "Estado", required=False, max_length=MAX_DIRECCION_LENGTH)
+                municipio_alcaldia = validate_text(municipio_alcaldia, "Municipio/Alcaldía", required=False, max_length=MAX_DIRECCION_LENGTH)
+                colonia_localidad = validate_text(colonia_localidad, "Colonia/Localidad", required=False, max_length=MAX_DIRECCION_LENGTH)
+                codigo_postal = validate_text(codigo_postal, "Código Postal", required=False, max_length=10,
+                                              pattern=r'^[0-9]{4,10}$')
+                direccion_completa = validate_text(direccion_completa, "Dirección completa", required=False,
+                                                   max_length=MAX_DIRECCION_LENGTH)
+
+                fecha_nacimiento = None
+                if fecha_nacimiento_str:
+                    fecha_nacimiento = validate_date_string(fecha_nacimiento_str, "Fecha de nacimiento",
+                                                            fmt="%Y-%m-%d", allow_future=False)
+            except ValueError as e:
+                flash(str(e), 'danger')
+                return render_template('pacientes/form.html', paciente=paciente)
+
+            if execute_query(
+                "UPDATE Pacientes SET nombre = ?, apellido = ?, fecha_nacimiento = ?, sexo = ?, email = ?, telefono = ?, notas = ?, estado = ?, municipio_alcaldia = ?, colonia_localidad = ?, codigo_postal = ?, direccion_completa = ? WHERE paciente_id = ? AND dentista_id = ?",
+                (nombre, apellido, fecha_nacimiento, sexo, email, telefono, notas, estado, municipio_alcaldia, colonia_localidad, codigo_postal, direccion_completa, paciente_id, dentista_id)
+            ):
+                flash('Paciente actualizado exitosamente.', 'success')
+                return redirect(url_for('pacientes_list'))
+            else:
+                flash('Error al actualizar paciente. Asegúrate de que los campos sean válidos.', 'danger')
+        return render_template('pacientes/form.html', paciente=paciente)
 
 @app.route('/pacientes/<int:paciente_id>/delete', methods=['POST'])
 @login_required
 def delete_paciente(paciente_id):
-    dentista_id = session.get('dentista_id')
-    if execute_query("DELETE FROM Pacientes WHERE paciente_id = ? AND dentista_id = ?", (paciente_id, dentista_id)):
-        flash('Paciente eliminado exitosamente.', 'success')
-    else:
-        flash('Error al eliminar paciente o no tienes permiso.', 'danger')
-    return redirect(url_for('pacientes_list'))
+        dentista_id = session.get('dentista_id')
+        if execute_query("DELETE FROM Pacientes WHERE paciente_id = ? AND dentista_id = ?", (paciente_id, dentista_id)):
+            flash('Paciente eliminado exitosamente.', 'success')
+        else:
+            flash('Error al eliminar paciente o no tienes permiso.', 'danger')
+        return redirect(url_for('pacientes_list'))
 
 @app.route('/pacientes/<int:paciente_id>')
 @login_required
 def paciente_detail(paciente_id):
-    dentista_id = session.get('dentista_id')
-    paciente = fetch_one("SELECT * FROM Pacientes WHERE paciente_id = ? AND dentista_id = ?", (paciente_id, dentista_id))
-    if not paciente:
-        flash('Paciente no encontrado.', 'danger')
-        return redirect(url_for('pacientes_list'))
-    
-    expediente = fetch_one("SELECT * FROM Expedientes WHERE paciente_id = ?", (paciente_id,))
-    appointments = fetch_all("SELECT * FROM Agenda WHERE paciente_id = ? ORDER BY fecha_hora DESC", (paciente_id,))
-    
-    return render_template('pacientes/detail.html', paciente=paciente, expediente=expediente, appointments=appointments)
+        dentista_id = session.get('dentista_id')
+        paciente = fetch_one("SELECT * FROM Pacientes WHERE paciente_id = ? AND dentista_id = ?", (paciente_id, dentista_id))
+        if not paciente:
+            flash('Paciente no encontrado.', 'danger')
+            return redirect(url_for('pacientes_list'))
+        
+        expediente = fetch_one("SELECT * FROM Expedientes WHERE paciente_id = ?", (paciente_id,))
+        appointments = fetch_all("SELECT * FROM Agenda WHERE paciente_id = ? ORDER BY fecha_hora DESC", (paciente_id,))
+        
+        return render_template('pacientes/detail.html', paciente=paciente, expediente=expediente, appointments=appointments)
 
 
 # --- Expedientes Routes ---
@@ -413,23 +650,38 @@ def edit_expediente(paciente_id):
             
             'observaciones_generales': request.form.get('observaciones_generales')
         }
+
+        # Validar longitud máxima de cada campo del cuestionario
+        try:
+            for key, value in form_data.items():
+                if value:
+                    form_data[key] = validate_text(value, key.replace('_', ' ').capitalize(),
+                                                   required=False, max_length=MAX_NOTAS_LENGTH)
+        except ValueError as e:
+            flash(str(e), 'danger')
+            return render_template('expedientes/form.html',
+                                   paciente=paciente,
+                                   expediente=expediente,
+                                   cuestionario_data=cuestionario_data,
+                                   consentimiento_pdf_url=consentimiento_pdf_url)
         
         new_cuestionario_data_json = json.dumps(form_data, ensure_ascii=False)
 
         if 'consentimiento_pdf' in request.files:
             file = request.files['consentimiento_pdf']
-            if file and allowed_file(file.filename):
-                filename = secure_filename(file.filename)
-                paciente_folder = os.path.join(app.config['UPLOAD_FOLDER'], str(paciente_id))
-                if not os.path.exists(paciente_folder):
-                    os.makedirs(paciente_folder)
-                
-                filepath = os.path.join(paciente_folder, filename)
-                file.save(filepath)
-                consentimiento_pdf_url = url_for('uploaded_file', filename=f'{paciente_id}/{filename}')
-                flash('Archivo PDF subido exitosamente.', 'info')
-            elif file.filename != '' and not allowed_file(file.filename):
-                flash('Tipo de archivo no permitido. Solo se permiten PDFs.', 'danger')
+            if file and file.filename != '':
+                if allowed_file(file.filename):
+                    filename = secure_filename(file.filename)
+                    paciente_folder = os.path.join(app.config['UPLOAD_FOLDER'], str(paciente_id))
+                    if not os.path.exists(paciente_folder):
+                        os.makedirs(paciente_folder)
+                    
+                    filepath = os.path.join(paciente_folder, filename)
+                    file.save(filepath)
+                    consentimiento_pdf_url = url_for('uploaded_file', filename=f'{paciente_id}/{filename}')
+                    flash('Archivo PDF subido exitosamente.', 'info')
+                else:
+                    flash('Tipo de archivo no permitido. Solo se permiten PDFs.', 'danger')
         
         if execute_query(
             "UPDATE Expedientes SET cuestionario_data = ?, consentimiento_pdf_url = ?, ultima_actualizacion = GETDATE() WHERE expediente_id = ?",
@@ -468,20 +720,38 @@ def agenda_list():
 def add_cita():
     dentista_id = session.get('dentista_id')
     pacientes = fetch_all("SELECT paciente_id, nombre, apellido FROM Pacientes WHERE dentista_id = ?", (dentista_id,))
-    
-    if request.method == 'POST':
-        paciente_id = request.form['paciente_id']
-        fecha_hora_str = request.form['fecha_hora']
-        motivo = request.form['motivo']
-        precio = request.form['precio'] if request.form['precio'] else 0.0
-        estado = request.form['estado']
-        notas = request.form['notas']
 
-        # Combinar la entrada de fecha y hora del formulario
+    if request.method == 'POST':
+        paciente_id_str = request.form.get('paciente_id', '')
+        fecha_hora_str = request.form.get('fecha_hora', '')
+        motivo = request.form.get('motivo', '')
+        precio_str = request.form.get('precio', '')
+        estado = request.form.get('estado', '')
+        notas = request.form.get('notas', '')
+
         try:
-            fecha_hora = datetime.strptime(fecha_hora_str, '%Y-%m-%dT%H:%M')
-        except ValueError:
-            flash('Formato de fecha y hora inválido. Usa YYYY-MM-DDTHH:MM', 'danger')
+            # Validar paciente pertenece al dentista
+            if not paciente_id_str.isdigit():
+                raise ValueError("Paciente inválido.")
+            paciente_id = int(paciente_id_str)
+            paciente_check = fetch_one(
+                "SELECT paciente_id FROM Pacientes WHERE paciente_id = ? AND dentista_id = ?",
+                (paciente_id, dentista_id)
+            )
+            if not paciente_check:
+                raise ValueError("Paciente no encontrado o no pertenece a tu cuenta.")
+
+            fecha_hora = validate_datetime_string(fecha_hora_str, "Fecha y hora")
+            motivo = validate_text(motivo, "Motivo", required=True, max_length=255)
+            notas = validate_text(notas, "Notas", required=False, max_length=MAX_NOTAS_LENGTH)
+            precio = validate_numeric(precio_str, "Precio", required=False, min_value=0)
+            
+            # Validación de estado
+            if estado:
+                estado = validate_choice(estado, ['Programada', 'Completada', 'Cancelada'], "Estado")
+        
+        except ValueError as e:
+            flash(str(e), 'danger')
             return render_template('agenda/form.html', pacientes=pacientes)
 
         if execute_query(
@@ -492,8 +762,8 @@ def add_cita():
             return redirect(url_for('agenda_list'))
         else:
             flash('Error al agregar cita.', 'danger')
+    
     return render_template('agenda/form.html', pacientes=pacientes)
-
 
 @app.route('/agenda/<int:cita_id>/edit', methods=['GET', 'POST'])
 @login_required
@@ -512,19 +782,36 @@ def edit_cita(cita_id):
     pacientes = fetch_all("SELECT paciente_id, nombre, apellido FROM Pacientes WHERE dentista_id = ?", (dentista_id,))
 
     if request.method == 'POST':
-        paciente_id = request.form['paciente_id']
-        fecha_hora_str = request.form['fecha_hora']
-        motivo = request.form['motivo']
-        precio = request.form['precio'] if request.form['precio'] else 0.0
-        estado = request.form['estado']
-        notas = request.form['notas']
+        paciente_id_str = request.form.get('paciente_id', '')
+        fecha_hora_str = request.form.get('fecha_hora', '')
+        motivo = request.form.get('motivo', '')
+        precio_str = request.form.get('precio', '')
+        estado = request.form.get('estado', '')
+        notas = request.form.get('notas', '')
 
         try:
-            fecha_hora = datetime.strptime(fecha_hora_str, '%Y-%m-%dT%H:%M')
-        except ValueError:
-            flash('Formato de fecha y hora inválido. Usa YYYY-MM-DDTHH:MM', 'danger')
-            # Mantener los valores del formulario para que el usuario no tenga que rellenar todo de nuevo
-            cita['fecha_hora_formatted'] = fecha_hora_str 
+            if not paciente_id_str.isdigit():
+                raise ValueError("Paciente inválido.")
+            paciente_id = int(paciente_id_str)
+            paciente_check = fetch_one(
+                "SELECT paciente_id FROM Pacientes WHERE paciente_id = ? AND dentista_id = ?",
+                (paciente_id, dentista_id)
+            )
+            if not paciente_check:
+                raise ValueError("Paciente no encontrado o no pertenece a tu cuenta.")
+
+            fecha_hora = validate_datetime_string(fecha_hora_str, "Fecha y hora")
+            motivo = validate_text(motivo, "Motivo", required=True, max_length=255)
+            notas = validate_text(notas, "Notas", required=False, max_length=MAX_NOTAS_LENGTH)
+            precio = validate_numeric(precio_str, "Precio", required=False, min_value=0)
+
+            # Validación de estado
+            if estado:
+                estado = validate_choice(estado, ['Programada', 'Completada', 'Cancelada'], "Estado")
+
+        except ValueError as e:
+            flash(str(e), 'danger')
+            cita['fecha_hora_formatted'] = fecha_hora_str
             return render_template('agenda/form.html', cita=cita, pacientes=pacientes)
 
         if execute_query(
@@ -535,7 +822,7 @@ def edit_cita(cita_id):
             return redirect(url_for('agenda_list'))
         else:
             flash('Error al actualizar cita.', 'danger')
-    
+
     # Formatear fecha_hora para la entrada datetime-local
     if cita and cita['fecha_hora']:
         cita['fecha_hora_formatted'] = cita['fecha_hora'].strftime('%Y-%m-%dT%H:%M')
@@ -555,25 +842,57 @@ def delete_cita(cita_id):
         flash('Error al eliminar cita o no tienes permiso.', 'danger')
     return redirect(url_for('agenda_list'))
 
-# --- Pagos Routes ---
-# app.py (Fragmento corregido)
+from datetime import datetime
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 # --- Pagos Routes ---
-from datetime import datetime
+
+# --- Pagos Routes ---
 
 @app.route('/pagos')
 @login_required
 def pagos_list():
     dentista_id = session.get('dentista_id')
     pagos = fetch_all(
-        "SELECT P.pago_id, P.monto, P.metodo_pago, P.fecha_pago, P.estado, "
-        "C.fecha_hora, Pa.paciente_id, Pa.nombre as paciente_nombre, Pa.apellido as paciente_apellido "
-        "FROM Pagos P "
-        "JOIN Agenda C ON P.cita_id = C.cita_id "
-        "JOIN Pacientes Pa ON C.paciente_id = Pa.paciente_id "
-        "WHERE C.dentista_id = ? ORDER BY P.fecha_pago DESC",
+        '''
+        SELECT P.pago_id, P.monto, P.metodo_pago, P.fecha_pago, P.estado,
+               C.fecha_hora, Pa.paciente_id,
+               Pa.nombre AS paciente_nombre, Pa.apellido AS paciente_apellido
+        FROM Pagos P
+        JOIN Agenda C ON P.cita_id = C.cita_id
+        JOIN Pacientes Pa ON C.paciente_id = Pa.paciente_id
+        WHERE C.dentista_id = ?
+        ORDER BY P.fecha_pago DESC
+        ''',
         (dentista_id,)
     )
+
+    print(f"Pagos encontrados: {len(pagos)}")
     return render_template('pagos/list.html', pagos=pagos)
 
 
@@ -583,13 +902,19 @@ def actualizar_estado_pago(pago_id):
     dentista_id = session.get('dentista_id')
     nuevo_estado = request.form.get('estado')
 
-    if nuevo_estado not in ['Pendiente', 'Completado', 'Cancelado']:
-        flash("Estado inválido.", "warning")
-        return redirect(url_for('pagos_list'))
+    nuevo_estado = validate_choice(
+        nuevo_estado,
+        ['Pendiente', 'Completado', 'Cancelado'],
+        "Estado"
+    )
 
     pago = fetch_one(
-        "SELECT P.pago_id FROM Pagos P JOIN Agenda A ON P.cita_id = A.cita_id "
-        "WHERE P.pago_id = ? AND A.dentista_id = ?",
+        '''
+        SELECT P.pago_id
+        FROM Pagos P
+        JOIN Agenda A ON P.cita_id = A.cita_id
+        WHERE P.pago_id = ? AND A.dentista_id = ?
+        ''',
         (pago_id, dentista_id)
     )
 
@@ -598,17 +923,14 @@ def actualizar_estado_pago(pago_id):
         return redirect(url_for('pagos_list'))
 
     if nuevo_estado == 'Completado':
-        query = "UPDATE Pagos SET estado = ?, fecha_pago = GETDATE() WHERE pago_id = ?"
+        query = 'UPDATE Pagos SET estado = ?, fecha_pago = GETDATE() WHERE pago_id = ?'
         params = (nuevo_estado, pago_id)
     else:
-        query = "UPDATE Pagos SET estado = ? WHERE pago_id = ?"
+        query = 'UPDATE Pagos SET estado = ? WHERE pago_id = ?'
         params = (nuevo_estado, pago_id)
 
-    if execute_query(query, params):
-        flash("Estado actualizado correctamente.", "success")
-    else:
-        flash("Error al actualizar el estado.", "danger")
-
+    execute_query(query, params)
+    flash("Estado actualizado correctamente.", "success")
     return redirect(url_for('pagos_list'))
 
 
@@ -618,8 +940,12 @@ def delete_pago(pago_id):
     dentista_id = session.get('dentista_id')
 
     pago = fetch_one(
-        "SELECT P.pago_id FROM Pagos P JOIN Agenda A ON P.cita_id = A.cita_id "
-        "WHERE P.pago_id = ? AND A.dentista_id = ?",
+        '''
+        SELECT P.pago_id
+        FROM Pagos P
+        JOIN Agenda A ON P.cita_id = A.cita_id
+        WHERE P.pago_id = ? AND A.dentista_id = ?
+        ''',
         (pago_id, dentista_id)
     )
 
@@ -627,11 +953,8 @@ def delete_pago(pago_id):
         flash("No tienes permiso para eliminar este pago.", "danger")
         return redirect(url_for('pagos_list'))
 
-    if execute_query("DELETE FROM Pagos WHERE pago_id = ?", (pago_id,)):
-        flash("Pago eliminado exitosamente.", "success")
-    else:
-        flash("Error al eliminar el pago.", "danger")
-
+    execute_query('DELETE FROM Pagos WHERE pago_id = ?', (pago_id,))
+    flash("Pago eliminado exitosamente.", "success")
     return redirect(url_for('pagos_list'))
 
 
@@ -639,30 +962,82 @@ def delete_pago(pago_id):
 @login_required
 def add_pago(cita_id):
     dentista_id = session.get('dentista_id')
+
+    # 1. Verifica que la cita existe y pertenece al dentista
     cita = fetch_one(
-        "SELECT A.*, P.nombre as paciente_nombre, P.apellido as paciente_apellido "
-        "FROM Agenda A JOIN Pacientes P ON A.paciente_id = P.paciente_id "
-        "WHERE A.cita_id = ? AND A.dentista_id = ?",
+        '''
+        SELECT A.*, P.nombre AS paciente_nombre, P.apellido AS paciente_apellido
+        FROM Agenda A
+        JOIN Pacientes P ON A.paciente_id = P.paciente_id
+        WHERE A.cita_id = ? AND A.dentista_id = ?
+        ''',
         (cita_id, dentista_id)
     )
+
     if not cita:
-        flash('Cita no encontrada o no tienes permiso para registrar pago.', 'danger')
+        flash('La cita no existe o no pertenece a tu cuenta.', 'danger')
         return redirect(url_for('agenda_list'))
 
+    # 2. POST: registrar pago
     if request.method == 'POST':
-        monto = request.form['monto']
-        metodo_pago = request.form['metodo_pago']
+        monto = request.form.get('monto', '').strip()
+        metodo_pago = request.form.get('metodo_pago', '').strip()
 
-        if execute_query(
-            "INSERT INTO Pagos (cita_id, monto, metodo_pago) VALUES (?, ?, ?)",
-            (cita_id, monto, metodo_pago)
-        ):
+        if not monto or not metodo_pago:
+            flash('Debe ingresar monto y método de pago.', 'danger')
+            return render_template('pagos/form.html', cita=cita)
+
+        # Validación de monto numérico
+        try:
+            monto_float = float(monto)
+        except:
+            flash('Monto inválido.', 'danger')
+            return render_template('pagos/form.html', cita=cita)
+
+        # Inserta el pago (FIX)
+        success = execute_query(
+            '''
+            INSERT INTO Pagos (cita_id, monto, metodo_pago, estado, fecha_pago)
+            VALUES (?, ?, ?, ?, GETDATE())
+            ''',
+            (cita_id, monto_float, metodo_pago, 'Completado')
+        )
+
+        if success:
             flash('Pago registrado exitosamente.', 'success')
             return redirect(url_for('pagos_list'))
         else:
-            flash('Error al registrar pago.', 'danger')
+            flash('Error al registrar el pago (verifique la base de datos).', 'danger')
 
     return render_template('pagos/form.html', cita=cita)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # --- Catálogo Routes ---
@@ -671,6 +1046,16 @@ def add_pago(cita_id):
 def catalogo_list():
     dentista_id = session.get('dentista_id')
     search_query = request.args.get('search', '').strip() # Obtener el término de búsqueda
+
+    # Validar búsqueda
+    if search_query:
+        try:
+            search_query = validate_text(search_query, "Búsqueda", required=False,
+                                         max_length=MAX_SEARCH_LENGTH,
+                                         pattern=r'^[\w\sÁÉÍÓÚáéíóúñÑ.,-]*$')
+        except ValueError as e:
+            flash(str(e), 'warning')
+            search_query = ''
 
     if search_query:
         # Si hay un término de búsqueda, filtramos por nombre_servicio
@@ -689,9 +1074,24 @@ def catalogo_list():
 def add_servicio():
     if request.method == 'POST':
         dentista_id = session.get('dentista_id')
-        nombre_servicio = request.form['nombre_servicio']
-        descripcion = request.form['descripcion']
-        precio = request.form['precio']
+        nombre_servicio = request.form.get('nombre_servicio', '')
+        descripcion = request.form.get('descripcion', '')
+        precio_str = request.form.get('precio', '')
+
+        try:
+            nombre_servicio = validate_text(
+                nombre_servicio, "Nombre del servicio", required=True,
+                max_length=MAX_SERVICIO_NAME_LENGTH,
+                pattern=r'^[\w\sÁÉÍÓÚáéíóúñÑ.,-]+$'
+            )
+            descripcion = validate_text(
+                descripcion, "Descripción", required=False,
+                max_length=MAX_DESCRIPCION_LENGTH
+            )
+            precio = validate_numeric(precio_str, "Precio", required=True, min_value=0)
+        except ValueError as e:
+            flash(str(e), 'danger')
+            return render_template('catalogo/form.html')
 
         if execute_query(
             "INSERT INTO Catalogo (dentista_id, nombre_servicio, descripcion, precio) VALUES (?, ?, ?, ?)",
@@ -713,9 +1113,24 @@ def edit_servicio(servicio_id):
         return redirect(url_for('catalogo_list'))
 
     if request.method == 'POST':
-        nombre_servicio = request.form['nombre_servicio']
-        descripcion = request.form['descripcion']
-        precio = request.form['precio']
+        nombre_servicio = request.form.get('nombre_servicio', '')
+        descripcion = request.form.get('descripcion', '')
+        precio_str = request.form.get('precio', '')
+
+        try:
+            nombre_servicio = validate_text(
+                nombre_servicio, "Nombre del servicio", required=True,
+                max_length=MAX_SERVICIO_NAME_LENGTH,
+                pattern=r'^[\w\sÁÉÍÓÚáéíóúñÑ.,-]+$'
+            )
+            descripcion = validate_text(
+                descripcion, "Descripción", required=False,
+                max_length=MAX_DESCRIPCION_LENGTH
+            )
+            precio = validate_numeric(precio_str, "Precio", required=True, min_value=0)
+        except ValueError as e:
+            flash(str(e), 'danger')
+            return render_template('catalogo/form.html', servicio=servicio)
 
         if execute_query(
             "UPDATE Catalogo SET nombre_servicio = ?, descripcion = ?, precio = ? WHERE servicio_id = ? AND dentista_id = ?",
@@ -741,4 +1156,3 @@ def delete_servicio(servicio_id):
 
 if __name__ == '__main__':
     app.run(debug=True) # Establece debug=False en producción
-

@@ -3,24 +3,48 @@
 {% block title %}Registrar Pago{% endblock %}
 
 {% block content %}
-<h2>Registrar Pago para Cita: {{ cita.motivo }} ({{ cita.fecha_hora.strftime('%Y-%m-%d %H:%M') }})</h2>
-<p><strong>Paciente:</strong> {{ cita.paciente_nombre }} {{ cita.paciente_apellido }}</p>
-<p><strong>Precio de la Cita:</strong> ${{ "%.2f"|format(cita.precio) if cita.precio is not none else '0.00' }}</p>
 
-<form method="POST">
-    <div class="mb-3">
-        <label for="monto" class="form-label">Monto:</label>
-        <input type="number" step="0.01" class="form-control" id="monto" name="monto" value="{{ cita.precio if cita.precio is not none else '0.00' }}" required>
-    </div>
-    <div class="mb-3">
-        <label for="metodo_pago" class="form-label">Método de Pago:</label>
-        <select class="form-select" id="metodo_pago" name="metodo_pago" required>
-            <option value="Efectivo">Efectivo</option>
-            <option value="Tarjeta Débito">Tarjeta Débito</option>
-            <option value="Tarjeta Crédito">Tarjeta Crédito</option>
-        </select>
-    </div>
-    <button type="submit" class="btn btn-success">Registrar Pago</button>
-    <a href="{{ url_for('agenda_list') }}" class="btn btn-secondary">Cancelar</a>
-</form>
+<h2 class="mb-4">Registrar Pago</h2>
+
+<div class="card shadow-sm p-4">
+
+    <h5 class="mb-3">Datos de la Cita</h5>
+    <p><strong>Paciente:</strong> {{ cita.paciente_nombre }} {{ cita.paciente_apellido }}</p>
+    <p><strong>Fecha y Hora:</strong> {{ cita.fecha_hora.strftime('%Y-%m-%d %H:%M') }}</p>
+    <p><strong>Motivo:</strong> {{ cita.motivo }}</p>
+    <p><strong>Precio:</strong> ${{ "%.2f"|format(cita.precio) }}</p>
+
+    <hr>
+
+    <form action="" method="POST">
+
+        <div class="mb-3">
+            <label class="form-label">Monto a pagar</label>
+            <input type="number" step="0.01" min="0" 
+                   name="monto" class="form-control" required
+                   value="{{ cita.precio }}">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Método de pago</label>
+            <select name="metodo_pago" class="form-select" required>
+                <option value="">Seleccione...</option>
+                <option value="Efectivo">Efectivo</option>
+                <option value="Tarjeta Crédito">Tarjeta Crédito</option>
+                <option value="Tarjeta Débito">Tarjeta Débito</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Registrar Pago
+        </button>
+
+        <a href="{{ url_for('pagos_list') }}" class="btn btn-secondary ms-2">
+            Cancelar
+        </a>
+
+    </form>
+
+</div>
+
 {% endblock %}

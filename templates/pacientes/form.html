@@ -17,14 +17,15 @@
         <label for="fecha_nacimiento" class="form-label">Fecha de Nacimiento:</label>
         <input type="date" class="form-control" id="fecha_nacimiento" name="fecha_nacimiento" value="{{ paciente.fecha_nacimiento.strftime('%Y-%m-%d') if paciente and paciente.fecha_nacimiento else '' }}">
     </div>
-    <div class="mb-3">
-        <label for="sexo" class="form-label">Sexo:</label>
-        <select class="form-select" id="sexo" name="sexo">
-            <option value="Masculino" {% if paciente and paciente.sexo == 'Masculino' %}selected{% endif %}>Masculino</option>
-            <option value="Femenino" {% if paciente and paciente.sexo == 'Femenino' %}selected{% endif %}>Femenino</option>
-            <option value="Otro" {% if paciente and paciente.sexo == 'Otro' %}selected{% endif %}>Otro</option>
-        </select>
-    </div>
+<div class="mb-3">
+    <label for="sexo" class="form-label">Sexo:</label>
+    <select class="form-select" id="sexo" name="sexo">
+        <option value="Masculino" {% if paciente and paciente.sexo == 'Masculino' %}selected{% endif %}>Masculino</option>
+        <option value="Femenino" {% if paciente and paciente.sexo == 'Femenino' %}selected{% endif %}>Femenino</option>
+        <option value="Otro" {% if paciente and paciente.sexo == 'Otro' %}selected{% endif %}>Otro</option>
+    </select>
+</div>
+
     <div class="mb-3">
         <label for="email" class="form-label">Email (Opcional):</label>
         <input type="email" class="form-control" id="email" name="email" value="{{ paciente.email if paciente else '' }}">
